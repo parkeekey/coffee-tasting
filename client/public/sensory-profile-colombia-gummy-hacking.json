@@ -1,0 +1,60 @@
+[
+  {
+    "id": "profile-colombia-gummy-hacking-2026-12-04",
+    "sampleIndex": "S-01",
+    "entryMode": "tasting",
+    "isBlindMode": false,
+    "name": "Colombia Castillo Gummy Berry",
+    "origin": "Colombia",
+    "process": "Anaerobic",
+    "altitude": "1200-1500m",
+    "roastLevel": "Light",
+    "roaster": "Hacking Coffee Roaster & Sixory",
+    "notes": "PROFILE ONLY — scores are placeholders (5), NOT evaluated. Replace all scores before saving.\nSystem: STK-006 / EXP-006 / MENU-006 · filter_only · process flag: Anaerobic & co-fermentation · cost 2.70 THB/g (20 g = 54.00 THB) · remaining 318.4 g derived, not weighed · batch Hacking, kept separate from STK-011 Sixory batch · altitude not recorded in system (1200-1500m is app default, not measured).",
+    "scores": {
+      "fragrance": 5,
+      "aroma": 5,
+      "acidity": 5,
+      "sweetness": 5,
+      "flavor": 5,
+      "mouthfeel": 5,
+      "aftertaste": 5,
+      "overall": 5
+    },
+    "sensoryNotes": {
+      "fragrance": "",
+      "aroma": "",
+      "acidity": "",
+      "sweetness": "",
+      "flavor": "",
+      "mouthfeel": "",
+      "aftertaste": "",
+      "overall": ""
+    },
+    "sensoryReactions": {
+      "fragrance": "",
+      "aroma": "",
+      "acidity": "",
+      "sweetness": "",
+      "flavor": "",
+      "mouthfeel": "",
+      "aftertaste": "",
+      "overall": ""
+    },
+    "totalScore": 77.5,
+    "isFavorite": false,
+    "focusedAttributes": [],
+    "aromaDescriptors": [],
+    "sweetnessDescriptors": [],
+    "sweetnessDetailDescriptors": [],
+    "acidityDescriptors": [],
+    "acidityTypeDescriptors": [],
+    "intensityDescriptors": [],
+    "mouthfeelDescriptors": [],
+    "aftertasteDescriptors": [],
+    "overallDescriptors": [],
+    "hierarchicalFlavorNotes": [],
+    "createdAt": "2026-12-04T00:00:00.000Z",
+    "updatedAt": "2026-12-04T00:00:00.000Z"
+  }
+]

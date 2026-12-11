@@ -1,0 +1,83 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keffa Import Bridge</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; line-height: 1.4; background:#faf7f2; color:#2b2b2b; }
+    .card { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e7dfd2; border-radius: 12px; padding: 20px; }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 8px 0; }
+    .muted { color:#666; font-size: 14px; }
+    .ok { color: #1f7a3a; font-weight: 600; }
+    .err { color: #b42318; font-weight: 600; }
+    button,a.btn { display:inline-block; margin-top:12px; margin-right:8px; padding:10px 14px; border-radius:8px; border:1px solid #c9b79c; background:#6b4f2a; color:#fff; text-decoration:none; cursor:pointer; font-size:14px; }
+    a.secondary { background:#fff; color:#6b4f2a; }
+    code { background:#f3eee8; padding:2px 5px; border-radius:4px; }
+    ul { margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Sensory Lab — Profile Import Bridge</h1>
+    <p class="muted">This page merges a JSON profile file into this browser's local <code>coffee-tasting-entries</code> (same origin as the app). No data is sent anywhere.</p>
+    <p id="status">Ready.</p>
+    <div id="details"></div>
+    <button id="run">Import / Merge now</button>
+    <a id="openApp" class="btn secondary" href="/">Open app</a>
+    <p class="muted" style="margin-top:16px">Tip: use <code>?file=keffa-compare-s1-s2.json</code> (default). Put new JSON files in <code>client/public/</code> (or dist/public) and open this link.</p>
+  </div>
+<script>
+(function(){
+  const STORAGE_KEY = 'coffee-tasting-entries';
+  const params = new URLSearchParams(location.search);
+  const file = params.get('file') || 'keffa-compare-s1-s2.json';
+  const auto = params.get('auto') !== '0';
+  const status = document.getElementById('status');
+  const details = document.getElementById('details');
+  const runBtn = document.getElementById('run');
+  document.getElementById('openApp').href = '/';
+
+  function show(msg, cls){ status.className = cls || ''; status.textContent = msg; }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  async function run(){
+    runBtn.disabled = true;
+    show('Loading ' + file + ' ...');
+    try {
+      const res = await fetch(file, {cache: 'no-store'});
+      if(!res.ok) throw new Error('Could not fetch ' + file + ' (' + res.status + ')');
+      const incoming = await res.json();
+      const list = Array.isArray(incoming) ? incoming : (incoming && Array.isArray(incoming.entries) ? incoming.entries : [incoming]);
+      const valid = list.filter(x => x && typeof x === 'object' && typeof x.id === 'string');
+      if(valid.length === 0) throw new Error('No valid entries found in JSON (need objects with id).');
+
+      let existing = [];
+      try { const raw = localStorage.getItem(STORAGE_KEY); existing = raw ? JSON.parse(raw) : []; if(!Array.isArray(existing)) existing = []; } catch { existing = []; }
+      const byId = new Map();
+      for(const e of existing){ if(e && typeof e.id === 'string') byId.set(e.id, e); }
+      let imported = 0, updated = 0;
+      for(const e of valid){
+        if(byId.has(e.id)) updated++; else imported++;
+        byId.set(e.id, e); // merge/overwrite by id (team-managed profile)
+      }
+      const merged = Array.from(byId.values());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+
+      show('Done. Imported ' + imported + ', updated ' + updated + ', total now ' + merged.length + '.', 'ok');
+      const names = valid.map(e => (e.sampleIndex || '?') + ' — ' + (e.name || '(no name)') + (e.brewGrinder ? ' ['+e.brewGrinder+' '+(e.brewGrindLevel||'')+']' : '') + ' (sweetness='+((e.scores&&e.scores.sweetness)!=null?e.scores.sweetness:'-')+')');
+      details.innerHTML = '<p><strong>Entries in file:</strong></p><ul>' + names.map(n=>'<li>'+esc(n)+'</li>').join('') + '</ul>' +
+        '<p class="muted">Storage key: <code>'+esc(STORAGE_KEY)+'</code>. You can now open the app and see these entries in Log.</p>';
+    } catch(err){
+      show('Error: ' + (err && err.message ? err.message : err), 'err');
+      details.innerHTML = '<p class="muted">Check that the JSON file exists at the same host/port and you opened this page from the Sensory Lab origin (e.g. http://100.87.136.79:3000/keffa-import.html).</p>';
+      runBtn.disabled = false;
+    }
+  }
+  runBtn.addEventListener('click', run);
+  if(auto) run();
+})();
+</script>
+</body>
+</html>

@@ -25,6 +25,7 @@ interface CoffeeContextValue {
   deleteEntry: (id: string) => void;
   toggleFavorite: (id: string) => void;
   importEntries: (incoming: unknown, mode?: 'merge' | 'replace') => { imported: number; skipped: number };
+  syncTeamProfiles: () => Promise<{ imported: number; updated: number; skipped: number; total: number; source: string }>;
 
   // Current draft entry being edited
   draft: CoffeeEntry;
@@ -185,6 +186,47 @@ export function CoffeeProvider({ children }: { children: React.ReactNode }) {
     return { imported: incomingMerged.length, skipped };
   }, [entries, normalizeImportedEntry]);
 
+  // Team-managed profile bridge: AI/team edits client/public/sensory-profiles.json,
+  // app auto-syncs on open and can sync manually. Merge by id (team file wins).
+  const syncTeamProfiles = useCallback(async () => {
+    const source = '/sensory-profiles.json';
+    const res = await fetch(`${source}?ts=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Profile sync failed (${res.status})`);
+    const payload = await res.json() as unknown;
+    const list = Array.isArray(payload)
+      ? payload
+      : (payload && typeof payload === 'object' && Array.isArray((payload as { entries?: unknown[] }).entries)
+        ? (payload as { entries: unknown[] }).entries
+        : [payload]);
+
+    const normalized = list
+      .map((item, idx) => normalizeImportedEntry(item as Partial<CoffeeEntry>, idx + 1))
+      .filter((item): item is CoffeeEntry => Boolean(item));
+    const skipped = list.length - normalized.length;
+    if (normalized.length === 0) return { imported: 0, updated: 0, skipped, total: entries.length, source };
+
+    let imported = 0;
+    let updated = 0;
+    setEntries(prev => {
+      const byId = new Map(prev.map(e => [e.id, e]));
+      for (const entry of normalized) {
+        if (byId.has(entry.id)) updated += 1;
+        else imported += 1;
+        byId.set(entry.id, entry); // team-managed file wins by id
+      }
+      return Array.from(byId.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    });
+    return { imported, updated, skipped, total: normalized.length, source };
+  }, [entries.length, normalizeImportedEntry]);
+
+  useEffect(() => {
+    // Auto-sync once on app open so team JSON updates appear without manual import.
+    syncTeamProfiles().catch(() => {
+      // Silent: missing file or offline should not break the app.
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const toggleFocusedAttribute = useCallback((key: keyof TastingScores) => {
     setDraft(prev => {
       const isFocused = prev.focusedAttributes.includes(key);
@@ -315,7 +357,7 @@ export function CoffeeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CoffeeContext.Provider value={{
-      entries, addEntry, updateEntry, deleteEntry, toggleFavorite, importEntries,
+      entries, addEntry, updateEntry, deleteEntry, toggleFavorite, importEntries, syncTeamProfiles,
       draft, setDraft, updateDraftScore, updateDraftSensoryNote, updateDraftSensoryReaction, updateDraftField, updateDraftAromaDescriptors, updateDraftBrewPours, updateDraftSweetnessDescriptors, updateDraftSweetnessDetailDescriptors, updateDraftAcidityDescriptors, updateDraftAcidityTypeDescriptors, updateDraftIntensityDescriptors, updateDraftMouthfeelDescriptors, updateDraftAftertasteDescriptors, updateDraftOverallDescriptors, updateDraftHierarchicalFlavorNotes,
       toggleFocusedAttribute,
       saveDraft, resetDraft, editEntry, isEditingExisting,

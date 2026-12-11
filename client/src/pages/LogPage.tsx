@@ -4,7 +4,7 @@
 // =============================================================
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Heart, Edit2, Trash2, Coffee, Star, ChevronDown, ChevronUp, Search, Flag, Upload } from 'lucide-react';
+import { Camera, Heart, Edit2, Trash2, Coffee, Star, ChevronDown, ChevronUp, Search, Flag, Upload, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -1324,13 +1324,14 @@ function EntryCard({ entry }: { entry: CoffeeEntry }) {
 }
 
 export default function LogPage() {
-  const { entries, importEntries } = useCoffee();
+  const { entries, importEntries, syncTeamProfiles } = useCoffee();
   const [search, setSearch] = useState('');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [showPreferenceInsights, setShowPreferenceInsights] = useState(false);
   const [showImportTools, setShowImportTools] = useState(false);
   const [modeView, setModeView] = useState<'all' | 'tasting' | 'brewing' | 'pad'>('all');
   const [pastedJson, setPastedJson] = useState('');
+  const [syncingProfiles, setSyncingProfiles] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const openImportPicker = () => {
@@ -1380,6 +1381,26 @@ export default function LogPage() {
     }
     const ok = importFromRawJson(raw);
     if (ok) setPastedJson('');
+  };
+
+  const handleSyncTeamProfiles = async () => {
+    setSyncingProfiles(true);
+    try {
+      const result = await syncTeamProfiles();
+      if (result.imported === 0 && result.updated === 0) {
+        toast.error('No team profiles found to sync.');
+        return;
+      }
+      toast.success(`Synced team profiles: ${result.imported} new, ${result.updated} updated.`, {
+        description: `Source: ${result.source}`,
+      });
+    } catch (err) {
+      toast.error('Could not sync team profiles.', {
+        description: err instanceof Error ? err.message : 'Check that sensory-profiles.json is available.',
+      });
+    } finally {
+      setSyncingProfiles(false);
+    }
   };
 
   const preferenceInsights = useMemo(() => {
@@ -1529,13 +1550,21 @@ export default function LogPage() {
             <div className="mt-2 animate-fade-slide-up">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
+                  onClick={handleSyncTeamProfiles}
+                  disabled={syncingProfiles}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] rounded-full border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors disabled:opacity-60"
+                >
+                  <RefreshCw size={11} className={syncingProfiles ? 'animate-spin' : ''} />
+                  {syncingProfiles ? 'Syncing…' : 'Sync Team Profiles'}
+                </button>
+                <button
                   onClick={openImportPicker}
                   className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] rounded-full border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
                 >
                   <Upload size={11} />
                   Choose JSON File
                 </button>
-                <span className="text-[10px] text-muted-foreground">From Export tab, or paste JSON below.</span>
+                <span className="text-[10px] text-muted-foreground">Sync = โหลดโปรไฟล์ที่ทีม AI อัปเดตให้ (sensory-profiles.json) / หรือเลือกไฟล์เอง</span>
                 <input
                   ref={importInputRef}
                   type="file"
